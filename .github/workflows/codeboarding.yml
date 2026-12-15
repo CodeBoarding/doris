@@ -1,0 +1,50 @@
+name: CodeBoarding
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: codeboarding-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'push' && github.repository == 'CodeBoarding/doris'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    steps:
+      - uses: CodeBoarding/CodeBoarding-action@9e6cee051187b50563a47d5090508c43b8695915 # e2e/product-maps-g2-evidence
+        with:
+          mode: sync
+          review_guide_url: https://grui7mcfjbptmq5e5ymwsxji4e0bplap.lambda-url.us-east-1.on.aws
+          llm: license
+          license_key: ${{ secrets.CODEBOARDING_LICENSE }}
+          depth_cap: 4
+
+  review:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.repository == 'CodeBoarding/doris'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: CodeBoarding/CodeBoarding-action@9e6cee051187b50563a47d5090508c43b8695915 # e2e/product-maps-g2-evidence
+        with:
+          mode: review
+          review_guide_url: https://grui7mcfjbptmq5e5ymwsxji4e0bplap.lambda-url.us-east-1.on.aws
+          llm: license
+          license_key: ${{ secrets.CODEBOARDING_LICENSE }}
+          depth_cap: 4
